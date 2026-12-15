@@ -29,7 +29,9 @@
 
 ## Screenshots
 
-Screenshots are not included in this repository yet. After running the app on your desktop, you can capture and add screenshots for GNOME/KDE (main window, Settings, About) to this section.
+### Login Page
+
+![WhatsLynx Login Page](docs/screenshots/login-page.png)
 
 ## Supported Linux distributions
 
