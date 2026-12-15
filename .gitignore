@@ -1,0 +1,9 @@
+
+# Dependencies and generated builds
+node_modules/
+dist/
+out/
+release/
+*.AppImage
+*.deb
+*.rpm

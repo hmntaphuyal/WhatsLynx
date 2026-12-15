@@ -1,0 +1,140 @@
+{
+  "name": "whatslynx",
+  "productName": "WhatsLynx",
+  "version": "0.1.0",
+  "description": "An independent open-source WhatsApp Web desktop application for Linux.",
+  "author": "Hemanta P.",
+  "license": "MIT",
+  "homepage": "https://whatslynx.hemantaphuyal.com",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hkshemanta/whatslinux.git"
+  },
+  "bugs": {
+    "url": "https://github.com/hkshemanta/whatslinux/issues"
+  },
+  "main": "dist-electron/main/main.js",
+  "scripts": {
+    "dev": "concurrently -k --kill-others-on-fail -n renderer,electron -c cyan,green \"npm:dev:renderer\" \"npm:dev:electron\"",
+    "dev:renderer": "vite --host 127.0.0.1 --port 5173 --strictPort",
+    "build": "npm run build:renderer && npm run build:main",
+    "build:renderer": "vite build",
+    "build:main": "tsc -p tsconfig.main.json",
+    "typecheck": "tsc -p tsconfig.renderer.json --noEmit && tsc -p tsconfig.main.json --noEmit",
+    "lint": "eslint . --ext .ts,.tsx,.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "start": "electron .",
+    "pack": "npm run build && electron-builder --dir",
+    "dist": "npm run build && electron-builder",
+    "dist:linux": "npm run dist:linux:all",
+    "icons": "node scripts/generate-icons.mjs",
+    "dev:electron": "npm run build:main && wait-on tcp:127.0.0.1:5173 && VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
+    "postinstall": "node scripts/ensure-electron.cjs",
+    "check": "npm run lint && npm run typecheck && npm run test && npm run build",
+    "clean": "rm -rf dist-electron dist-renderer release",
+    "dist:linux:deb": "npm run build && electron-builder --linux deb",
+    "dist:linux:rpm": "npm run build && electron-builder --linux rpm",
+    "dist:linux:appimage": "npm run build && electron-builder --linux AppImage",
+    "dist:linux:all": "npm run clean && npm run build && electron-builder --linux deb rpm AppImage"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@typescript-eslint/eslint-plugin": "^8.18.0",
+    "@typescript-eslint/parser": "^8.18.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.0",
+    "electron": "^45.7.0",
+    "electron-builder": "^25.1.8",
+    "eslint": "^8.57.1",
+    "eslint-plugin-react-hooks": "^5.1.0",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.3",
+    "vitest": "^2.1.8",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "org.whatslynx.desktop",
+    "productName": "WhatsLynx",
+    "artifactName": "whatslynx-${version}-${arch}.${ext}",
+    "asar": true,
+    "files": [
+      "dist-electron/**/*",
+      "dist-renderer/**/*",
+      "build/icons/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "release"
+    },
+    "extraMetadata": {
+      "main": "dist-electron/main/main.js"
+    },
+    "linux": {
+      "target": [
+        "deb",
+        "rpm",
+        "AppImage"
+      ],
+      "category": "Network;InstantMessaging;",
+      "icon": "build/icons/png",
+      "synopsis": "Independent WhatsApp Web desktop app for Linux",
+      "description": "WhatsLynx is an independent open-source desktop application that provides a native Linux desktop experience for the official WhatsApp Web service.",
+      "maintainer": "Hemanta P.",
+      "desktop": {
+        "Name": "WhatsLynx",
+        "Comment": "WhatsApp Web desktop app for Linux",
+        "Icon": "whatslynx",
+        "StartupWMClass": "whatslynx",
+        "Categories": "Network;InstantMessaging;Chat;",
+        "Keywords": "whatsapp;chat;messaging;web;"
+      },
+      "executableName": "whatslynx"
+    },
+    "deb": {
+      "depends": [
+        "libgtk-3-0",
+        "libnotify4",
+        "libnss3",
+        "libxss1",
+        "libxtst6",
+        "xdg-utils",
+        "libatspi2.0-0",
+        "libdrm2",
+        "libgbm1",
+        "libxcb-dri3-0"
+      ]
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "libXtst",
+        "xdg-utils",
+        "at-spi2-core",
+        "libdrm",
+        "mesa-libgbm",
+        "libxcb"
+      ]
+    },
+    "appImage": {
+      "license": "LICENSE"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "hkshemanta",
+        "repo": "whatslinux"
+      }
+    ]
+  }
+}
