@@ -8,10 +8,10 @@
   "homepage": "https://whatslynx.hemantaphuyal.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hkshemanta/whatslinux.git"
+    "url": "https://github.com/hemantaphuyal/WhatsLynx.git"
   },
   "bugs": {
-    "url": "https://github.com/hkshemanta/whatslinux/issues"
+    "url": "https://github.com/hemantaphuyal/WhatsLynx/issues"
   },
   "main": "dist-electron/main/main.js",
   "scripts": {
@@ -36,7 +36,10 @@
     "dist:linux:deb": "npm run build && electron-builder --linux deb",
     "dist:linux:rpm": "npm run build && electron-builder --linux rpm",
     "dist:linux:appimage": "npm run build && electron-builder --linux AppImage",
-    "dist:linux:all": "npm run clean && npm run build && electron-builder --linux deb rpm AppImage"
+    "dist:linux:all": "npm run clean && npm run build && electron-builder --linux deb rpm AppImage",
+    "build:windows": "npm run build && electron-builder --win appx --x64",
+    "dist:windows": "npm run build:windows",
+    "dist:windows:msix": "npm run build && electron-builder --win appx --x64"
   },
   "dependencies": {
     "react": "^18.3.1",
@@ -132,9 +135,40 @@
     "publish": [
       {
         "provider": "github",
-        "owner": "hkshemanta",
-        "repo": "whatslinux"
+        "owner": "hmntaphuyal",
+        "repo": "WhatsLynx"
       }
-    ]
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "appx",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icons/icon.ico",
+      "artifactName": "WhatsLynx-${version}-${arch}.${ext}",
+      "publisherName": [
+        "Hemanta P."
+      ]
+    },
+    "appx": {
+      "artifactName": "WhatsLynx-${version}-${arch}.msix",
+      "identityName": "HemantaP.WhatsLynx",
+      "publisher": "CN=E18305FD-6F77-4310-A9BB-082C61DA05B3",
+      "publisherDisplayName": "Hemanta P.",
+      "applicationId": "WhatsLynx",
+      "displayName": "WhatsLynx",
+      "backgroundColor": "#111B21",
+      "languages": [
+        "en-US"
+      ],
+      "showNameOnTiles": false,
+      "setBuildNumber": false,
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.22631.0"
+    }
   }
 }

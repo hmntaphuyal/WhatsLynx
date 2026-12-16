@@ -4,7 +4,7 @@
   <img src="src/assets/whatslynx-logo.png" alt="WhatsLynx logo" width="128" />
 </p>
 
-**WhatsLynx** is an independent, open-source WhatsApp Web desktop application for Linux. It wraps the official [WhatsApp Web](https://web.whatsapp.com/) service in a secure Electron desktop app with native Linux desktop integration.
+**WhatsLynx** is an independent, open-source WhatsApp Web desktop application for Windows 10/11 and Linux. It wraps the official [WhatsApp Web](https://web.whatsapp.com/) service in a secure Electron desktop app with native desktop integration.
 
 - Website: https://whatslynx.hemantaphuyal.com
 - Repository: https://github.com/hkshemanta/whatslinux
@@ -26,6 +26,7 @@
 - Secure Electron defaults (context isolation, sandbox, no Node integration in renderer).
 - External links open in the default browser after confirmation.
 - Linux packaging: DEB, RPM, and AppImage.
+- Windows packaging: MSIX for Windows 10/11 and Microsoft Store submission.
 
 ## Screenshots
 
@@ -55,7 +56,13 @@ WhatsLynx uses a single codebase for GNOME, KDE Plasma, Cinnamon, XFCE, and othe
 
 ## Installation
 
-Download packages from [GitHub Releases](https://github.com/hkshemanta/whatslinux/releases).
+Download packages from [GitHub Releases](https://github.com/hkshemanta/whatslynx/releases).
+
+### Windows 10/11 (MSIX)
+
+MSIX is the only supported Windows package format. Store-signed packages are distributed by Microsoft Store; locally built packages are unsigned and require developer-mode sideloading or internal distribution.
+
+See [docs/MSIX.md](docs/MSIX.md) for build, installation, testing, and Partner Center requirements.
 
 ### Debian / Ubuntu / Linux Mint (.deb)
 
@@ -80,11 +87,11 @@ chmod +x whatslynx-0.1.0-x86_64.AppImage
 
 ### Prerequisites
 
-- Linux
 - Node.js 20+ (LTS recommended)
 - npm
 - Git
-- For RPM packaging: `rpmbuild` (`sudo apt-get install rpm` on Debian/Ubuntu)
+- For Linux DEB/RPM/AppImage packaging: Linux build host
+- For Windows MSIX packaging: Windows 10/11 build host with the Windows SDK (or macOS with a Windows VM); self-signed signing is not used for Store packages
 
 ### Build
 
@@ -128,6 +135,14 @@ npm run dist:linux:rpm        # Build RPM only (requires rpmbuild)
 npm run dist:linux:appimage   # Build AppImage only
 ```
 
+Windows MSIX build (run on Windows 10/11 with the Windows SDK, or macOS with a Windows build VM):
+
+```bash
+npm run build:windows         # Build WhatsLynx-<version>-x64.msix
+```
+
+The MSIX manifest is generated during packaging with a placeholder identity/publisher. Replace `build.appx.identityName`, `build.appx.publisher`, and `build.appx.publisherDisplayName` with the values reserved in Microsoft Partner Center before Store submission. Do not use a self-signed certificate as a replacement for Microsoft Store signing.
+
 Artifacts are written to `release/`.
 
 ## Technology stack
@@ -136,7 +151,7 @@ Artifacts are written to `release/`.
 - Chromium (embedded web engine, via Electron)
 - React + TypeScript (Settings/About UI)
 - Vite (renderer build/dev server)
-- electron-builder (Linux packaging)
+- electron-builder (Linux and Windows MSIX packaging)
 - Vitest + ESLint + TypeScript (quality checks)
 
 ## Security
@@ -163,6 +178,12 @@ Some GNOME setups do not show AppIndicator/StatusNotifier tray icons by default.
 - Confirm `https://web.whatsapp.com/` is reachable in a regular browser.
 - Use **Reload WhatsApp** from the menu/tray.
 - Use **Clear session data** in Settings if the local session is corrupted.
+
+### MSIX installation fails
+- MSIX requires Windows 10 version 1809 (build 17763) or newer.
+- Unsigned local MSIX packages require Developer Mode or internal distribution.
+- Store submissions must use Microsoft Partner Center signing; do not substitute a self-signed certificate.
+- Confirm `build.appx.identityName` and `build.appx.publisher` match the reservation in Partner Center.
 
 ### Linux icon does not appear after install
 - Confirm the package installed the desktop entry and hicolor icons (`whatslynx.desktop`, `whatslynx.png`).
