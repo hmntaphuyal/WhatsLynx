@@ -13,6 +13,10 @@ const IDENTITY = require('../src/shared/app-identity.json');
 
 const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 
+// Electron Builder hard-codes the AppX asset directory as <buildResources>/appx.
+// With the default buildResources="build", this must be build/appx.
+const APPX_ASSETS_DIR = path.join('build', 'appx');
+
 const EXPECTED_ASSETS = {
   'StoreLogo.png': [50, 50],
   'Square44x44Logo.png': [44, 44],
@@ -98,8 +102,8 @@ function validatePackageJson(rootDir = REPO_ROOT) {
 
 function validateAssets(rootDir = REPO_ROOT) {
   for (const [name, [expectedWidth, expectedHeight]] of Object.entries(EXPECTED_ASSETS)) {
-    const file = path.join(rootDir, 'build', 'icons', 'appx', name);
-    assert(fs.existsSync(file), `Missing MSIX asset: build/icons/appx/${name}`);
+    const file = path.join(rootDir, APPX_ASSETS_DIR, name);
+    assert(fs.existsSync(file), `Missing MSIX asset: ${APPX_ASSETS_DIR}/${name}`);
     const data = fs.readFileSync(file);
     assert(data.subarray(0, 8).equals(PNG_SIGNATURE), `MSIX asset is not a PNG: ${name}`);
     const width = data.readUInt32BE(16);
@@ -119,7 +123,7 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
   const identityTag = xml.match(/<Identity\b[^>]*\/>/);
   assert(identityTag, 'Identity element is missing');
   assert(identityTag[0].includes(`Name="${IDENTITY.windows.identityName}"`), 'Identity.Name is wrong');
-  assert(identityTag[0].includes(`ProcessorArchitecture="x64"`), 'Identity.ProcessorArchitecture must be x64');
+  assert(identityTag[0].includes('ProcessorArchitecture="x64"'), 'Identity.ProcessorArchitecture must be x64');
   assert(identityTag[0].includes(`Publisher='${IDENTITY.windows.publisher}'`), 'Identity.Publisher is wrong');
   assert(identityTag[0].includes(`Version="${expectedWindowsVersion(pkg.version)}"`), 'Identity.Version is wrong');
 
@@ -134,18 +138,22 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
   assertEqual(countOccurrences(xml, `<PublisherDisplayName>${IDENTITY.windows.publisherDisplayName}</PublisherDisplayName>`), 1, 'PublisherDisplayName occurrences');
   assertEqual(countOccurrences(xml, `<Description>${IDENTITY.description}</Description>`), 1, 'Description occurrences');
   assert(xml.includes(`Description="${IDENTITY.description}"`), 'VisualElements.Description is wrong');
+
   assert(xml.includes(`<Logo>assets\\StoreLogo.png</Logo>`), 'Properties.Logo asset path is wrong');
   assert(xml.includes(`BackgroundColor="${appxBackgroundColor(pkg)}"`), 'VisualElements.BackgroundColor is wrong');
   assert(xml.includes(`Square150x150Logo="assets\\Square150x150Logo.png"`), 'Square150x150Logo asset path is wrong');
   assert(xml.includes(`Square44x44Logo="assets\\Square44x44Logo.png"`), 'Square44x44Logo asset path is wrong');
+  assert(xml.includes(`<uap:LockScreen Notification="badgeAndTileText" BadgeLogo="assets\\BadgeLogo.png" />`), 'BadgeLogo asset path is wrong');
   assert(xml.includes(`Wide310x150Logo="assets\\Wide310x150Logo.png"`), 'Wide310x150Logo asset path is wrong');
-  assert(xml.includes(`BadgeLogo="assets\\BadgeLogo.png"`), 'BadgeLogo asset path is wrong');
+  assert(xml.includes(`Square310x310Logo="assets\\LargeTile.png"`), 'LargeTile asset path is wrong');
+  assert(xml.includes(`Square71x71Logo="assets\\SmallTile.png"`), 'SmallTile asset path is wrong');
   assert(xml.includes(`<uap:SplashScreen Image="assets\\SplashScreen.png" />`), 'SplashScreen asset path is wrong');
 
   assert(xml.includes(`<Resource Language="en-US" />`), 'Resource language must be en-US');
   assert(xml.includes(`MinVersion="${IDENTITY.windows.minVersion}"`), 'MinVersion is wrong');
   assert(xml.includes(`MaxVersionTested="${IDENTITY.windows.maxVersionTested}"`), 'MaxVersionTested is wrong');
   assert(xml.includes('<rescap:Capability Name="runFullTrust"/>'), 'runFullTrust capability is missing');
+
   assert(!xml.includes('SampleAppx'), 'Default Electron Builder sample assets must not be used');
   assert(!xml.includes('EDIT-ME'), 'Placeholder publisher must not be used');
   assert(!xml.includes('CN=ms'), 'Fallback publisher CN=ms must not be used');
@@ -163,6 +171,26 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
 
 function appxBackgroundColor(pkg) {
   return (pkg.build.appx && pkg.build.appx.backgroundColor) || '#464646';
+}
+
+async function appxManifestCreated(manifestPath) {
+  // Keep a copy so Windows users can inspect the exact manifest if validation fails.
+  const diagnosticPath = path.join(REPO_ROOT, 'release', 'AppxManifest.generated.xml');
+  try {
+    fs.mkdirSync(path.dirname(diagnosticPath), { recursive: true });
+    fs.copyFileSync(manifestPath, diagnosticPath);
+  } catch (error) {
+    console.warn(`[appx-manifest] could not save diagnostic manifest: ${error instanceof Error ? error.message : error}`);
+  }
+
+  try {
+    const result = validateAppxManifest(manifestPath);
+    console.log(`[appx-manifest] validated ${result.identityName} / ${result.applicationId} (AUMID: ${result.aumid})`);
+    return result;
+  } catch (error) {
+    console.error(`[appx-manifest] generated manifest saved to ${diagnosticPath}`);
+    throw error;
+  }
 }
 
 function main() {
@@ -190,16 +218,6 @@ if (require.main === module) {
   }
 }
 
-
-
-async function appxManifestCreated(manifestPath) {
-  const result = validateAppxManifest(manifestPath);
-
-  console.log(
-    `[appx-manifest] validated ${result.identityName} / ${result.applicationId} (AUMID: ${result.aumid})`
-  );
-}
-
 module.exports = {
   default: appxManifestCreated,
   appxManifestCreated,
@@ -207,5 +225,6 @@ module.exports = {
   validatePackageJson,
   validateAssets,
   publisherId,
+  APPX_ASSETS_DIR,
   EXPECTED_ASSETS
 };

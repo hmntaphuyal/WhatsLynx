@@ -31,6 +31,7 @@ The installed-MSIX check uses the package family environment variable when avail
 - `build/icons/icon.ico` had six entries and was missing the required `24x24` icon.
 - The manifest description came from a Linux-only `description` string.
 - No build-time check verified manifest identity, description, or asset paths.
+- MSIX art was stored in `build/icons/appx`, but Electron Builder only reads `<buildResources>/appx` (`build/appx`), so custom tiles were ignored and `BadgeLogo` was omitted from the generated manifest.
 
 ## Build environment
 
@@ -66,7 +67,7 @@ npm run icons:windows
 - `128x128`
 - `256x256`
 
-MSIX tile/splash assets are in `build/icons/appx/`:
+MSIX tile/splash assets are in `build/appx/`. Electron Builder hard-codes this directory as `<buildResources>/appx`; with `directories.buildResources: "build"`, other locations are silently ignored.
 
 | File | Required dimensions |
 | --- | --- |
@@ -90,7 +91,7 @@ Electron Builder maps these into the manifest as:
 - `BadgeLogo="assets\BadgeLogo.png"`
 - `<uap:SplashScreen Image="assets\SplashScreen.png" />`
 
-`scripts/validate-appx-manifest.cjs` is wired to Electron Builder's `appxManifestCreated` hook. It rejects a build if identity, publisher, version, description, asset paths, asset dimensions, or Windows-only packaging configuration drift.
+`scripts/validate-appx-manifest.cjs` is wired to Electron Builder's `appxManifestCreated` hook. It rejects a build if identity, publisher, version, description, asset paths, asset dimensions, or Windows-only packaging configuration drift. It also copies the exact generated manifest to `release/AppxManifest.generated.xml` so it can be inspected after a failed build.
 
 Run local preflight checks on any platform:
 

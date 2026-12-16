@@ -7,9 +7,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
 const identity = require('../src/shared/app-identity.json');
 const pkg = require('../package.json');
-const { validateAppxManifest, publisherId } = require('../scripts/validate-appx-manifest.cjs') as {
+const { validateAppxManifest, validateAssets, publisherId, APPX_ASSETS_DIR } = require('../scripts/validate-appx-manifest.cjs') as {
   validateAppxManifest: (manifestPath: string) => { aumid: string };
+  validateAssets: (rootDir?: string) => void;
   publisherId: (publisher: string) => string;
+  APPX_ASSETS_DIR: string;
 };
 
 const tempDirs: string[] = [];
@@ -76,9 +78,19 @@ describe('AppxManifest validation hook', () => {
     expect(publisherId(identity.windows.publisher)).toBe('zfgrnstb7352g');
   });
 
+  it('keeps MSIX assets where Electron Builder actually reads them', () => {
+    expect(APPX_ASSETS_DIR).toBe(path.join('build', 'appx'));
+    expect(() => validateAssets()).not.toThrow();
+  });
+
   it('accepts a correctly branded generated manifest', () => {
     const result = validateAppxManifest(writeManifest(sampleManifest()));
     expect(result.aumid).toBe('HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx');
+  });
+
+  it('rejects a manifest without BadgeLogo, as produced when assets are in the wrong directory', () => {
+    const xml = sampleManifest().replace(/<uap:LockScreen\b[^>]*\/>/, '');
+    expect(() => validateAppxManifest(writeManifest(xml))).toThrow(/BadgeLogo asset path is wrong/);
   });
 
   it('rejects a wrong application ID', () => {
