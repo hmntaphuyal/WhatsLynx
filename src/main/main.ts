@@ -1,6 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, Menu, shell, type MenuItemConstructorOptions } from 'electron';
 import path from 'node:path';
-import { APP_ID, APP_NAME, APP_REPO, APP_DEVELOPER, APP_LICENSE, WHATSAPP_URL, type AboutInfo, type SettingsPatch } from '../shared/types';
+import { APP_DESCRIPTION, APP_NAME, APP_REPO, APP_DEVELOPER, APP_LICENSE, WHATSAPP_URL, type AboutInfo, type SettingsPatch } from '../shared/types';
+import { configureAppIdentity } from './app-identity';
 import { SettingsStore } from './settings-store';
 import { configureAppSecurity, isAllowedWhatsAppUrl, openExternalSafely } from './security';
 import {
@@ -27,6 +28,10 @@ if (process.platform === 'linux' && process.env.WHATSLYNX_DISABLE_GPU === '1') {
   app.disableHardwareAcceleration();
 }
 
+// Set the Windows AppUserModelID before app.whenReady() and before any
+// BrowserWindow exists. This is required for correct Shell/Taskbar branding.
+configureAppIdentity();
+
 function getDesktopEnv(): string {
   return process.env.XDG_CURRENT_DESKTOP || process.env.DESKTOP_SESSION || 'Unknown';
 }
@@ -35,7 +40,7 @@ function buildAboutInfo(): AboutInfo {
   return {
     name: APP_NAME,
     version: app.getVersion(),
-    description: 'An independent open-source WhatsApp Web desktop application for Linux.',
+    description: APP_DESCRIPTION,
     developer: APP_DEVELOPER,
     license: APP_LICENSE,
     repository: APP_REPO,
@@ -303,9 +308,7 @@ async function createApp(): Promise<void> {
   settingsStore = new SettingsStore();
   configureAppSecurity(() => windows.mainWindow);
 
-  // App identity
-  app.setName(APP_NAME);
-  app.setAppUserModelId(APP_ID);
+  // App identity is configured at module startup, before any BrowserWindow.
   logRuntimeVersions();
   if (process.platform === 'linux') {
     // Align Linux desktop identity: executable/desktop file name, WM_CLASS,

@@ -1,0 +1,16 @@
+{
+    "appId": "org.whatslynx.desktop",
+    "name": "WhatsLynx",
+    "description": "An independent open-source WhatsApp Web desktop application for Windows and Linux.",
+    "repository": "https://github.com/hmntaphuyal/WhatsLynx",
+    "windows": {
+        "identityName": "HemantaP.WhatsLynx",
+        "publisher": "CN=E18305FD-6F77-4310-A9BB-082C61DA05B3",
+        "publisherDisplayName": "Hemanta P.",
+        "applicationId": "WhatsLynx",
+        "packageFamilyName": "HemantaP.WhatsLynx_zfgrnstb7352g",
+        "aumid": "HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx",
+        "minVersion": "10.0.17763.0",
+        "maxVersionTested": "10.0.22631.0"
+    }
+}

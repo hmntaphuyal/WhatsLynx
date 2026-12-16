@@ -2,63 +2,109 @@
 
 This document covers the Windows 10/11 MSIX build used for Microsoft Store submission. MSIX is the only Windows package format in this repository; NSIS installers and portable EXE targets are not configured.
 
-## Status
+## Fixed package identity
 
-The repository is configured to generate a Microsoft Store-compatible MSIX package:
+Identity lives in `src/shared/app-identity.json` and is checked against `package.json` and the generated manifest before `makeappx` runs.
 
-- Product/identity name: `WhatsLynx`
-- Architecture: `x64`
-- Version: from `package.json` (`0.1.0` for the current release)
-- Minimum OS: Windows 10 version 1809 (build 17763)
-- App container capabilities: full trust desktop app (`runFullTrust`)
-- Session: persistent Electron partition (`persist:whatslinux`) so WhatsApp Web login survives restarts and updates
-- Permissions: notification, media/microphone/camera-related media keys, media key system, clipboard, and fullscreen are allowed only for `https://web.whatsapp.com`
+| Field | Value |
+| --- | --- |
+| Identity name | `HemantaP.WhatsLynx` |
+| Publisher | `CN=E18305FD-6F77-4310-A9BB-082C61DA05B3` |
+| Application ID | `WhatsLynx` |
+| Package family name | `HemantaP.WhatsLynx_zfgrnstb7352g` |
+| Runtime AUMID | `HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx` |
+| Architecture | `x64` |
+| Minimum OS | Windows 10 version 1809 (build 17763) |
+| Capability | `runFullTrust` (full-trust desktop app) |
 
-The package is unsigned for local builds. It is not Store-certified until Microsoft approves the Partner Center submission.
+Do not change these values casually. The publisher and identity name determine the package family name, upgrade path, Store reservation, and AUMID. The validation hook derives the publisher ID from the publisher string and verifies `HemantaP.WhatsLynx_zfgrnstb7352g` before packing. The app calls `app.setAppUserModelId()` at module startup, before `app.whenReady()` and before any `BrowserWindow` is created:
 
-## Identity and publisher
+- Installed MSIX: `HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx`
+- Development, unpackaged, or Linux: `org.whatslynx.desktop`
 
-`package.json` contains placeholder Store identity fields:
+The installed-MSIX check uses the package family environment variable when available and otherwise verifies that the executable/app path is under `WindowsApps` or contains the installed package family name. This avoids giving unpackaged Windows builds a package identity they do not have.
 
-```json
-{
-  "build": {
-    "appx": {
-      "identityName": "HemantaP.WhatsLynx",
-      "publisher": "CN=EDIT-ME-PUBLISHER-ID",
-      "publisherDisplayName": "Hemanta P."
-    }
-  }
-}
-```
+## What was wrong before
 
-Before submission, reserve the identity in Microsoft Partner Center and set:
-
-- `identityName`: the reserved package identity name
-- `publisher`: the exact publisher string from Partner Center (normally `CN=<Publisher ID>`)
-- `publisherDisplayName`: the display name shown to users
-
-Version must also be increased in Partner Center for every Store submission. Do not use a self-signed certificate as a replacement for Microsoft Store signing.
+- The runtime AUMID was `org.whatslynx.desktop` for every build, so Windows shell features keyed by AUMID could not reliably associate the process with the installed MSIX application.
+- `BrowserWindow` icons used a PNG inside the app path. Windows now loads the packaged `icon.ico` from `resources/icons/icon.ico`.
+- `build/icons/icon.ico` had six entries and was missing the required `24x24` icon.
+- The manifest description came from a Linux-only `description` string.
+- No build-time check verified manifest identity, description, or asset paths.
 
 ## Build environment
 
 Required:
 
-- Windows 10/11 (recommended) or macOS with a Windows build VM
+- Windows 10/11 build host (recommended), or a Windows VM
 - Node.js 20+ and npm
 - Windows SDK with MSIX tools (`makeappx.exe`, `makepri.exe`, `signtool.exe`)
-- Electron Builder 25.x (already a dev dependency)
 
-The Windows SDK tools are downloaded/used by Electron Builder during packaging; the SDK must be available on the build host. Building the `appx` target from plain Linux is not supported by Electron Builder.
+Electron Builder cannot produce the `appx` target from plain Linux; it fails with `AppX is supported only on Windows 10 or Windows Server 2012 R2 (version number 6.3+)`. Linux DEB/RPM/AppImage builds remain unchanged.
 
-Linux DEB/RPM/AppImage builds remain unchanged and can be built on Linux with the existing scripts.
+## Icons and assets
 
-## Build
+Regenerate all icons from the master logo:
 
-On a Windows build host:
+```bash
+npm run icons
+```
+
+Or rebuild only the Windows ICO from existing PNGs:
+
+```bash
+npm run icons:windows
+```
+
+`build/icons/icon.ico` must contain PNG-encoded entries for:
+
+- `16x16`
+- `24x24`
+- `32x32`
+- `48x48`
+- `64x64`
+- `128x128`
+- `256x256`
+
+MSIX tile/splash assets are in `build/icons/appx/`:
+
+| File | Required dimensions |
+| --- | --- |
+| `StoreLogo.png` | 50x50 |
+| `Square44x44Logo.png` | 44x44 |
+| `Square150x150Logo.png` | 150x150 |
+| `Wide310x150Logo.png` | 310x150 |
+| `LargeTile.png` | 310x310 |
+| `SmallTile.png` | 71x71 |
+| `SplashScreen.png` | 620x300 |
+| `BadgeLogo.png` | 24x24 |
+
+Electron Builder maps these into the manifest as:
+
+- `<Logo>assets\StoreLogo.png</Logo>`
+- `Square44x44Logo="assets\Square44x44Logo.png"`
+- `Square150x150Logo="assets\Square150x150Logo.png"`
+- `Wide310x150Logo="assets\Wide310x150Logo.png"`
+- `Square310x310Logo="assets\LargeTile.png"`
+- `Square71x71Logo="assets\SmallTile.png"`
+- `BadgeLogo="assets\BadgeLogo.png"`
+- `<uap:SplashScreen Image="assets\SplashScreen.png" />`
+
+`scripts/validate-appx-manifest.cjs` is wired to Electron Builder's `appxManifestCreated` hook. It rejects a build if identity, publisher, version, description, asset paths, asset dimensions, or Windows-only packaging configuration drift.
+
+Run local preflight checks on any platform:
+
+```bash
+npm run validate:windows
+```
+
+## Build and sign
+
+On the Windows build host:
 
 ```bash
 npm install
+npm run validate:windows
 npm run build:windows
 ```
 
@@ -68,80 +114,66 @@ Output:
 release/WhatsLynx-0.1.0-x64.msix
 ```
 
-To verify the effective configuration before packaging:
+For local sideloading, the package must be signed. Use a certificate whose subject exactly matches `build.appx.publisher`; the self-signed certificate is for local testing only.
 
-```bash
-npm run build
-npx electron-builder --win appx --x64 --dir
+```powershell
+$cert = Get-ChildItem Cert:\CurrentUser\My |
+  Where-Object { $_.Subject -eq 'CN=E18305FD-6F77-4310-A9BB-082C61DA05B3' } |
+  Select-Object -First 1
+if (-not $cert) { throw 'Local test certificate with the expected publisher subject was not found.' }
+
+$signtool = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\signtool.exe'
+& $signtool sign /fd SHA256 /sha1 $cert.Thumbprint .\release\WhatsLynx-0.1.0-x64.msix
+& $signtool verify /pa /all .\release\WhatsLynx-0.1.0-x64.msix
 ```
 
-## Manifest and assets
+If Electron Builder should sign during packaging, set `CSC_LINK`/`CSC_KEY_PASSWORD` for the local PFX before running `npm run build:windows`. This is not Store signing.
 
-Electron Builder generates `AppxManifest.xml` from the `build.appx` configuration during packaging. The manifest includes:
+## Install and verify on Windows
 
-- `Identity Name` from `build.appx.identityName`
-- `Publisher` from `build.appx.publisher`
-- `Version` from `package.json`
-- `ProcessorArchitecture=x64`
-- `runFullTrust` capability
-- `Windows.Desktop` target family with minimum build 17763
-
-Package assets are generated from the WhatsLynx master logo and stored under `build/icons/appx/`:
-
-- `StoreLogo.png` (50x50)
-- `Square44x44Logo.png`
-- `Square150x150Logo.png`
-- `Wide310x150Logo.png`
-- `LargeTile.png`
-- `SmallTile.png`
-- `SplashScreen.png`
-- `BadgeLogo.png`
-
-The Windows executable icon is `build/icons/icon.ico`.
-
-## Install and test
-
-Local unsigned MSIX is for development validation only:
+Install (Developer Mode or a trusted local certificate is required for unsigned/local-signed packages):
 
 ```powershell
 Add-AppxPackage -Path .\release\WhatsLynx-0.1.0-x64.msix
-Get-AppxPackage WhatsLynx
-Remove-AppxPackage -Package <PackageFullName>
+Get-AppxPackage -Name HemantaP.WhatsLynx |
+  Select-Object Name, PackageFamilyName, PackageFullName, Publisher
 ```
 
-Alternatively, open the `.msix` in Windows and use the MSIX installer UX. Developer Mode is required for unsigned local installs.
+Expected package family name: `HemantaP.WhatsLynx_zfgrnstb7352g`.
 
-Validate:
+Unpack and inspect the generated manifest and embedded assets:
 
 ```powershell
-# Manifest/architecture/version inspection (Windows SDK)
-makeappx unpack /p WhatsLynx-0.1.0-x64.msix /d unpacked
-type unpacked\AppxManifest.xml
+$makeappx = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.22621.0\x64\makeappx.exe'
+& $makeappx validate /p .\release\WhatsLynx-0.1.0-x64.msix
+& $makeappx unpack /p .\release\WhatsLynx-0.1.0-x64.msix /d .\unpacked-msix
 
-# Packaging validation
-makeappx validate /p WhatsLynx-0.1.0-x64.msix
-
-# Windows App Certification Kit
-# Run from Start menu: Windows App Certification Kit -> Validate Windows Store App
+$patterns = 'Identity','Application Id','Description','DisplayName','Logo','Square44x44Logo','Square150x150Logo','Wide310x150Logo','BadgeLogo','SplashScreen','MinVersion'
+Select-String -Path .\unpacked-msix\AppxManifest.xml -Pattern $patterns
+Get-ChildItem -Recurse .\unpacked-msix\assets | Select-Object Name, Length
 ```
 
-Functional checks on Windows 10 and Windows 11:
+The manifest must show the exact identity/publisher/application ID above and the cross-platform description. It must not show `SampleAppx`, `EDIT-ME`, `CN=ms`, or a Linux-only description.
 
-1. Install and launch the app; confirm the tile/taskbar icon and window title are WhatsLynx.
-2. Scan the WhatsApp Web QR code; close and relaunch; confirm the login persists.
-3. Send/receive messages; confirm notifications appear and clicking focuses the app.
-4. Start a WhatsApp Web voice/video call; confirm microphone and camera permission prompts work.
-5. Play/receive audio; confirm audio output works.
-6. Confirm external links open in the default browser after confirmation.
-7. Uninstall and confirm the app can be installed again cleanly.
+Manual shell verification (not possible from the Linux development environment):
+
+1. Uninstall any older WhatsLynx build, install the corrected MSIX, and reboot or restart Explorer if Windows cached the previous shell registration.
+2. Confirm the correct WhatsLynx icon in: Start menu, Start pinned tiles, taskbar, Alt+Tab, window/title bar, Apps & features / Installed apps, desktop or Start shortcut, and Windows search results.
+3. Pin the app after installing the corrected build; delete stale pre-existing shortcuts that still point to an older identity.
+4. Launch from the Start menu, then confirm Task Manager shows one `WhatsLynx.exe` process group and notifications are registered under WhatsLynx.
+5. Confirm the runtime log contains `[identity] appUserModelId: HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx`.
+6. Scan the WhatsApp Web QR code; close and relaunch; confirm the login persists.
+7. Send/receive messages, test notifications, test voice/video camera and microphone permissions, and test audio output.
+8. Uninstall and reinstall cleanly.
+
+These are manual checks; repository validation alone does not prove Windows shell/Taskbar rendering.
 
 ## Microsoft Store submission checklist
 
-1. Reserve the package identity and publisher in Partner Center.
-2. Replace the placeholder identity/publisher values in `package.json` and rebuild.
-3. Increase the version for each submission.
-4. Build with the Windows SDK on Windows.
-5. Run Windows App Certification Kit (WACK) and resolve failures.
-6. Submit the MSIX to Partner Center and let Microsoft sign/certify it.
-7. Do not claim Store certification until Microsoft approves the submission.
-8. Do not upload packages automatically from this repository; publishing is a manual Partner Center step.
+1. Reserve `HemantaP.WhatsLynx` and verify the publisher ID in Partner Center.
+2. Keep `src/shared/app-identity.json`, `package.json`, and the generated manifest identical; increment `version` for every submission.
+3. Build on Windows with `npm run build:windows` and run `npm run validate:windows`.
+4. Run `makeappx validate` and Windows App Certification Kit (WACK); resolve all failures.
+5. Set the privacy policy, screenshots, descriptions, age rating, and `runFullTrust` capability justification in Partner Center.
+6. Submit the package manually through Partner Center and let Microsoft sign/certify it.
+7. Do not claim Store certification until Microsoft approves the submission. Do not upload packages automatically from this repository.

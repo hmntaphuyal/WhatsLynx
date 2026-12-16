@@ -54,6 +54,7 @@ const electron_1 = require("electron");
 const node_fs_1 = __importDefault(require("node:fs"));
 const node_path_1 = __importDefault(require("node:path"));
 const types_1 = require("../shared/types");
+const app_icon_1 = require("./app-icon");
 const security_1 = require("./security");
 const user_agent_1 = require("./user-agent");
 const window_state_1 = require("./window-state");
@@ -84,10 +85,6 @@ function getSession() {
     const ses = electron_1.session.fromPartition(PARTITION);
     configureSessionUserAgent(ses);
     return ses;
-}
-function resolveIcon() {
-    const base = electron_1.app.isPackaged ? electron_1.app.getAppPath() : process.cwd();
-    return node_path_1.default.join(base, 'build', 'icons', 'png', '256x256.png');
 }
 function preloadPath() {
     // dist-electron/main/window.js -> ../../preload/preload.js
@@ -136,7 +133,7 @@ function createMainWindow(settings, opts = {}) {
         minHeight: 500,
         show: false,
         title: types_1.APP_NAME,
-        icon: resolveIcon(),
+        icon: (0, app_icon_1.resolveWindowIcon)(),
         autoHideMenuBar: true,
         backgroundColor: electron_1.nativeTheme.shouldUseDarkColors ? '#111b21' : '#f0f2f5',
         webPreferences: {
@@ -235,7 +232,7 @@ function createChildWindow(name, title, size, options = {}) {
         modal: Boolean(options.modal && parent),
         show: false,
         title,
-        icon: resolveIcon(),
+        icon: (0, app_icon_1.resolveWindowIcon)(),
         autoHideMenuBar: true,
         resizable: true,
         backgroundColor: electron_1.nativeTheme.shouldUseDarkColors ? '#1a1f24' : '#f6f8fa',

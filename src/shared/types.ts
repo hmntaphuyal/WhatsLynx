@@ -28,11 +28,10 @@ export const DEFAULT_SETTINGS: AppSettings = {
   startUrl: 'https://web.whatsapp.com/'
 };
 
+export { APP_ID, APP_NAME, APP_DESCRIPTION, APP_REPO } from './app-identity';
+
 export const WHATSAPP_ORIGIN = 'https://web.whatsapp.com';
 export const WHATSAPP_URL = `${WHATSAPP_ORIGIN}/`;
-export const APP_ID = 'org.whatslynx.desktop';
-export const APP_NAME = 'WhatsLynx';
-export const APP_REPO = 'https://github.com/hkshemanta/whatslinux';
 export const APP_LICENSE = 'MIT';
 export const APP_DEVELOPER = 'Hemanta P.';
 

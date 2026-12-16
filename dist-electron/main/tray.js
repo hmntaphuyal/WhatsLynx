@@ -1,23 +1,16 @@
 "use strict";
-var __importDefault = (this && this.__importDefault) || function (mod) {
-    return (mod && mod.__esModule) ? mod : { "default": mod };
-};
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.createTray = createTray;
 exports.destroyTray = destroyTray;
 exports.setTrayUnreadBadge = setTrayUnreadBadge;
 const electron_1 = require("electron");
-const node_path_1 = __importDefault(require("node:path"));
 const types_1 = require("../shared/types");
+const app_icon_1 = require("./app-icon");
 let tray = null;
-function resolveIconPath() {
-    const base = electron_1.app.isPackaged ? electron_1.app.getAppPath() : process.cwd();
-    return node_path_1.default.join(base, 'build', 'icons', 'png', '32x32.png');
-}
 function createTray(handlers) {
     if (tray)
         return tray;
-    const iconPath = resolveIconPath();
+    const iconPath = (0, app_icon_1.resolveTrayIcon)();
     let image = electron_1.nativeImage.createFromPath(iconPath);
     if (image.isEmpty()) {
         // Fallback empty icon to avoid crash; Electron will show a blank placeholder.

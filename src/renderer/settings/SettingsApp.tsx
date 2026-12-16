@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { APP_REPO } from '../../shared/app-identity';
 import type { AppSettings, ThemeMode } from '../../shared/types';
 import logoUrl from '../../assets/whatslynx-logo.png';
 
@@ -103,7 +104,7 @@ export function SettingsApp() {
           <div>
             <h1 className="page-title">Settings</h1>
             <p className="page-subtitle">
-              Configure how WhatsLynx behaves on your Linux desktop. Changes are saved automatically.
+              Configure how WhatsLynx behaves on your desktop. Changes are saved automatically.
             </p>
           </div>
         </div>
@@ -239,7 +240,7 @@ export function SettingsApp() {
         </div>
 
         <div className="actions">
-          <button className="btn" onClick={() => void window.whatsLynx?.openExternal('https://github.com/hkshemanta/whatslinux/blob/main/SECURITY.md')}>
+          <button className="btn" onClick={() => void window.whatsLynx?.openExternal(`${APP_REPO}/blob/main/SECURITY.md`)}>
             Open security documentation
           </button>
           <button className="btn" onClick={() => void window.whatsLynx?.openAbout()}>

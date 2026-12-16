@@ -1,6 +1,6 @@
-import { app, Menu, Tray, nativeImage, type BrowserWindow } from 'electron';
-import path from 'node:path';
+import { Menu, Tray, nativeImage, type BrowserWindow } from 'electron';
 import { APP_NAME } from '../shared/types';
+import { resolveTrayIcon } from './app-icon';
 
 export interface TrayHandlers {
   getMainWindow: () => BrowserWindow | null;
@@ -15,15 +15,10 @@ export interface TrayHandlers {
 
 let tray: Tray | null = null;
 
-function resolveIconPath(): string {
-  const base = app.isPackaged ? app.getAppPath() : process.cwd();
-  return path.join(base, 'build', 'icons', 'png', '32x32.png');
-}
-
 export function createTray(handlers: TrayHandlers): Tray {
   if (tray) return tray;
 
-  const iconPath = resolveIconPath();
+  const iconPath = resolveTrayIcon();
   let image = nativeImage.createFromPath(iconPath);
   if (image.isEmpty()) {
     // Fallback empty icon to avoid crash; Electron will show a blank placeholder.

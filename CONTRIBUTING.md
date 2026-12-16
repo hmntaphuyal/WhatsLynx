@@ -5,7 +5,7 @@ Thanks for your interest in contributing to WhatsLynx.
 ## Project values
 
 - Security first.
-- Linux desktop compatibility (GNOME and KDE Plasma).
+- Windows 10/11 and Linux desktop compatibility (GNOME and KDE Plasma).
 - Minimal, maintainable code.
 - No unofficial WhatsApp APIs or protocol reverse engineering.
 
@@ -21,8 +21,8 @@ Thanks for your interest in contributing to WhatsLynx.
 ### Getting started
 
 ```bash
-git clone https://github.com/hkshemanta/whatslinux.git
-cd whatslinux
+git clone https://github.com/hmntaphuyal/WhatsLynx.git
+cd WhatsLynx
 npm install
 npm run dev
 ```
@@ -39,6 +39,9 @@ npm run dist:linux          # Build DEB + RPM + AppImage
 npm run dist:linux:deb      # Build DEB only
 npm run dist:linux:rpm      # Build RPM only (requires rpmbuild)
 npm run dist:linux:appimage # Build AppImage only
+npm run icons:windows       # Rebuild the Windows ICO from existing PNGs
+npm run validate:windows    # Validate ICO, MSIX assets, and identity
+npm run build:windows       # Build MSIX (Windows build host with SDK)
 ```
 
 ## Pull request guidelines

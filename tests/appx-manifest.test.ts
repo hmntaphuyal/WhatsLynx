@@ -1,0 +1,96 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { createRequire } from 'node:module';
+import { afterEach, describe, expect, it } from 'vitest';
+
+const require = createRequire(import.meta.url);
+const identity = require('../src/shared/app-identity.json');
+const pkg = require('../package.json');
+const { validateAppxManifest, publisherId } = require('../scripts/validate-appx-manifest.cjs') as {
+  validateAppxManifest: (manifestPath: string) => { aumid: string };
+  publisherId: (publisher: string) => string;
+};
+
+const tempDirs: string[] = [];
+
+function writeManifest(xml: string): string {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'whatslynx-appx-'));
+  tempDirs.push(dir);
+  const file = path.join(dir, 'AppxManifest.xml');
+  fs.writeFileSync(file, xml);
+  return file;
+}
+
+function sampleManifest(): string {
+  return `<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+  <Identity Name="${identity.windows.identityName}"
+    ProcessorArchitecture="x64"
+    Publisher='${identity.windows.publisher}'
+    Version="0.1.0.0" />
+  <Properties>
+    <DisplayName>${identity.name}</DisplayName>
+    <PublisherDisplayName>${identity.windows.publisherDisplayName}</PublisherDisplayName>
+    <Description>${identity.description}</Description>
+    <Logo>assets\\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="${identity.windows.minVersion}" MaxVersionTested="${identity.windows.maxVersionTested}" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+  <Applications>
+    <Application Id="${identity.windows.applicationId}" Executable="app\\WhatsLynx.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+       BackgroundColor="${pkg.build.appx.backgroundColor}"
+       DisplayName="${identity.name}"
+       Square150x150Logo="assets\\Square150x150Logo.png"
+       Square44x44Logo="assets\\Square44x44Logo.png"
+       Description="${identity.description}">
+        <uap:LockScreen Notification="badgeAndTileText" BadgeLogo="assets\\BadgeLogo.png" />
+        <uap:DefaultTile Wide310x150Logo="assets\\Wide310x150Logo.png" Square310x310Logo="assets\\LargeTile.png" Square71x71Logo="assets\\SmallTile.png" />
+        <uap:SplashScreen Image="assets\\SplashScreen.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+</Package>`;
+}
+
+afterEach(() => {
+  for (const dir of tempDirs.splice(0)) {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+describe('AppxManifest validation hook', () => {
+  it('derives the package family hash exactly as Windows does', () => {
+    expect(publisherId('CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US')).toBe('8wekyb3d8bbwe');
+    expect(publisherId(identity.windows.publisher)).toBe('zfgrnstb7352g');
+  });
+
+  it('accepts a correctly branded generated manifest', () => {
+    const result = validateAppxManifest(writeManifest(sampleManifest()));
+    expect(result.aumid).toBe('HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx');
+  });
+
+  it('rejects a wrong application ID', () => {
+    const xml = sampleManifest().replace(
+      `Application Id="${identity.windows.applicationId}"`,
+      'Application Id="WrongApp"'
+    );
+    expect(() => validateAppxManifest(writeManifest(xml))).toThrow(/Application.Id is wrong/);
+  });
+
+  it('rejects missing MSIX asset paths', () => {
+    const xml = sampleManifest().replace('assets\\Square44x44Logo.png', 'assets\\SampleAppx.44x44.png');
+    expect(() => validateAppxManifest(writeManifest(xml))).toThrow(/Square44x44Logo asset path is wrong/);
+  });
+});

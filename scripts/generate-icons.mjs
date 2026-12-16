@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * Generates Linux PNG icons from the official WhatsLynx master logo.
- * Electron's embedded Chromium renders the PNG at each required size while
+ * Generates PNG icons from the official WhatsLynx master logo, then rebuilds
+ * the Windows ICO. Electron's embedded Chromium renders each size while
  * preserving the original aspect ratio and transparency.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildWindowsIco } from './build-windows-ico.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const logo = path.join(root, 'src', 'assets', 'whatslynx-logo.png');
@@ -37,4 +38,13 @@ if (result.error) {
   console.error(result.error);
   process.exit(1);
 }
-process.exit(result.status ?? 1);
+if (result.status !== 0) {
+  process.exit(result.status ?? 1);
+}
+
+try {
+  buildWindowsIco();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+}

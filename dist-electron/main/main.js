@@ -6,6 +6,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const electron_1 = require("electron");
 const node_path_1 = __importDefault(require("node:path"));
 const types_1 = require("../shared/types");
+const app_identity_1 = require("./app-identity");
 const settings_store_1 = require("./settings-store");
 const security_1 = require("./security");
 const window_1 = require("./window");
@@ -17,6 +18,9 @@ let hasUnread = false;
 if (process.platform === 'linux' && process.env.WHATSLYNX_DISABLE_GPU === '1') {
     electron_1.app.disableHardwareAcceleration();
 }
+// Set the Windows AppUserModelID before app.whenReady() and before any
+// BrowserWindow exists. This is required for correct Shell/Taskbar branding.
+(0, app_identity_1.configureAppIdentity)();
 function getDesktopEnv() {
     return process.env.XDG_CURRENT_DESKTOP || process.env.DESKTOP_SESSION || 'Unknown';
 }
@@ -24,7 +28,7 @@ function buildAboutInfo() {
     return {
         name: types_1.APP_NAME,
         version: electron_1.app.getVersion(),
-        description: 'An independent open-source WhatsApp Web desktop application for Linux.',
+        description: types_1.APP_DESCRIPTION,
         developer: types_1.APP_DEVELOPER,
         license: types_1.APP_LICENSE,
         repository: types_1.APP_REPO,
@@ -270,9 +274,7 @@ function logRuntimeVersions() {
 async function createApp() {
     settingsStore = new settings_store_1.SettingsStore();
     (0, security_1.configureAppSecurity)(() => window_1.windows.mainWindow);
-    // App identity
-    electron_1.app.setName(types_1.APP_NAME);
-    electron_1.app.setAppUserModelId(types_1.APP_ID);
+    // App identity is configured at module startup, before any BrowserWindow.
     logRuntimeVersions();
     if (process.platform === 'linux') {
         // Align Linux desktop identity: executable/desktop file name, WM_CLASS,

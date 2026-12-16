@@ -7,8 +7,8 @@
 **WhatsLynx** is an independent, open-source WhatsApp Web desktop application for Windows 10/11 and Linux. It wraps the official [WhatsApp Web](https://web.whatsapp.com/) service in a secure Electron desktop app with native desktop integration.
 
 - Website: https://whatslynx.hemantaphuyal.com
-- Repository: https://github.com/hkshemanta/whatslinux
-- Releases: https://github.com/hkshemanta/whatslinux/releases
+- Repository: https://github.com/hmntaphuyal/WhatsLynx
+- Releases: https://github.com/hmntaphuyal/WhatsLynx/releases
 
 > **Disclaimer:** WhatsLynx is an independent desktop application and is not affiliated with, endorsed by, or sponsored by WhatsApp or Meta. WhatsApp is a trademark of its respective owner.
 
@@ -16,7 +16,7 @@
 
 - Loads the official WhatsApp Web (`https://web.whatsapp.com/`) — no unofficial APIs or protocol reverse engineering.
 - Persistent login session using an Electron persistent session partition.
-- Native Linux desktop window with application menu and keyboard shortcuts.
+- Native Windows/Linux desktop window with application menu and keyboard shortcuts.
 - System tray integration (show/hide, reload, settings, about, quit) with unread-message tooltip indicator where supported.
 - Desktop notifications handled by WhatsApp Web/Electron (click to focus the app).
 - Settings for startup, tray/close behavior, start minimized, theme, zoom, and notification preferences.
@@ -56,13 +56,21 @@ WhatsLynx uses a single codebase for GNOME, KDE Plasma, Cinnamon, XFCE, and othe
 
 ## Installation
 
-Download packages from [GitHub Releases](https://github.com/hkshemanta/whatslynx/releases).
+Download packages from [GitHub Releases](https://github.com/hmntaphuyal/WhatsLynx/releases).
 
 ### Windows 10/11 (MSIX)
 
 MSIX is the only supported Windows package format. Store-signed packages are distributed by Microsoft Store; locally built packages are unsigned and require developer-mode sideloading or internal distribution.
 
-See [docs/MSIX.md](docs/MSIX.md) for build, installation, testing, and Partner Center requirements.
+The package identity is fixed in `src/shared/app-identity.json` and validated during packaging:
+
+- Identity name: `HemantaP.WhatsLynx`
+- Publisher: `CN=E18305FD-6F77-4310-A9BB-082C61DA05B3`
+- Application ID: `WhatsLynx`
+- Package family name: `HemantaP.WhatsLynx_zfgrnstb7352g`
+- Runtime AUMID: `HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx`
+
+See [docs/MSIX.md](docs/MSIX.md) for build, signing, installation, Windows shell verification, and Partner Center requirements.
 
 ### Debian / Ubuntu / Linux Mint (.deb)
 
@@ -96,8 +104,8 @@ chmod +x whatslynx-0.1.0-x86_64.AppImage
 ### Build
 
 ```bash
-git clone https://github.com/hkshemanta/whatslinux.git
-cd whatslinux
+git clone https://github.com/hmntaphuyal/WhatsLynx.git
+cd WhatsLynx
 npm install
 npm run build
 ```
@@ -128,7 +136,9 @@ npm run start
 
 ```bash
 npm run clean                 # Remove dist-electron, dist-renderer, release
-npm run icons                 # Regenerate Linux PNG icons from src/assets/whatslynx-logo.png
+npm run icons                 # Regenerate PNG icons and the Windows ICO from src/assets/whatslynx-logo.png
+npm run icons:windows         # Rebuild only build/icons/icon.ico from existing PNGs
+npm run validate:windows      # Validate the ICO, MSIX assets, and package identity
 npm run dist:linux            # Build DEB + RPM + AppImage
 npm run dist:linux:deb        # Build DEB only
 npm run dist:linux:rpm        # Build RPM only (requires rpmbuild)
@@ -141,7 +151,7 @@ Windows MSIX build (run on Windows 10/11 with the Windows SDK, or macOS with a W
 npm run build:windows         # Build WhatsLynx-<version>-x64.msix
 ```
 
-The MSIX manifest is generated during packaging with a placeholder identity/publisher. Replace `build.appx.identityName`, `build.appx.publisher`, and `build.appx.publisherDisplayName` with the values reserved in Microsoft Partner Center before Store submission. Do not use a self-signed certificate as a replacement for Microsoft Store signing.
+The MSIX manifest is generated during packaging and checked against `src/shared/app-identity.json` before `makeappx` runs. Do not change identity casually: changing the publisher or identity name changes the package family name, upgrade path, and AUMID. Do not use a self-signed certificate as a replacement for Microsoft Store signing.
 
 Artifacts are written to `release/`.
 
@@ -183,7 +193,8 @@ Some GNOME setups do not show AppIndicator/StatusNotifier tray icons by default.
 - MSIX requires Windows 10 version 1809 (build 17763) or newer.
 - Unsigned local MSIX packages require Developer Mode or internal distribution.
 - Store submissions must use Microsoft Partner Center signing; do not substitute a self-signed certificate.
-- Confirm `build.appx.identityName` and `build.appx.publisher` match the reservation in Partner Center.
+- Confirm `build.appx.identityName` and `build.appx.publisher` match the reservation in Partner Center (`HemantaP.WhatsLynx` and `CN=E18305FD-6F77-4310-A9BB-082C61DA05B3`).
+- If shell icons group with the wrong app, confirm the installed AUMID is `HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx` and that Taskbar/Start shortcuts were recreated after installing the corrected build.
 
 ### Linux icon does not appear after install
 - Confirm the package installed the desktop entry and hicolor icons (`whatslynx.desktop`, `whatslynx.png`).
@@ -202,7 +213,7 @@ MIT — see [LICENSE](LICENSE).
 
 - Hemanta P.
 - Website: https://whatslynx.hemantaphuyal.com
-- GitHub: https://github.com/hkshemanta/whatslinux
+- GitHub: https://github.com/hmntaphuyal/WhatsLynx
 
 ## WhatsApp/Meta disclaimer
 

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { APP_DESCRIPTION } from '../../shared/app-identity';
 import type { AboutInfo } from '../../shared/types';
 import logoUrl from '../../assets/whatslynx-logo.png';
 
@@ -32,9 +33,7 @@ export function AboutApp() {
           <div>
             <p className="badge" style={{ marginBottom: 8 }}>Open source desktop app</p>
             <h1 className="about-name">WhatsLynx</h1>
-            <p className="about-tagline">
-              An independent open-source WhatsApp Web desktop application for Linux.
-            </p>
+            <p className="about-tagline">{APP_DESCRIPTION}</p>
           </div>
         </div>
 

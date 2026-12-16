@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, nativeTheme, session } from 'electron';
 import fs from 'node:fs';
 import path from 'node:path';
 import { APP_NAME, WHATSAPP_URL, type AppSettings } from '../shared/types';
+import { resolveWindowIcon } from './app-icon';
 import { configurePermissionHandler, hardenWebContents, isAllowedInternalAppUrl, isAllowedWhatsAppUrl } from './security';
 import { buildChromeUserAgent } from './user-agent';
 import { loadWindowState, saveWindowState } from './window-state';
@@ -42,11 +43,6 @@ export function getSession() {
   const ses = session.fromPartition(PARTITION);
   configureSessionUserAgent(ses);
   return ses;
-}
-
-function resolveIcon(): string {
-  const base = app.isPackaged ? app.getAppPath() : process.cwd();
-  return path.join(base, 'build', 'icons', 'png', '256x256.png');
 }
 
 function preloadPath(): string {
@@ -100,7 +96,7 @@ export function createMainWindow(settings: AppSettings, opts: { hidden?: boolean
     minHeight: 500,
     show: false,
     title: APP_NAME,
-    icon: resolveIcon(),
+    icon: resolveWindowIcon(),
     autoHideMenuBar: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#111b21' : '#f0f2f5',
     webPreferences: {
@@ -208,7 +204,7 @@ function createChildWindow(
     modal: Boolean(options.modal && parent),
     show: false,
     title,
-    icon: resolveIcon(),
+    icon: resolveWindowIcon(),
     autoHideMenuBar: true,
     resizable: true,
     backgroundColor: nativeTheme.shouldUseDarkColors ? '#1a1f24' : '#f6f8fa',

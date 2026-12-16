@@ -2,7 +2,7 @@
   "name": "whatslynx",
   "productName": "WhatsLynx",
   "version": "0.1.0",
-  "description": "An independent open-source WhatsApp Web desktop application for Linux.",
+  "description": "An independent open-source WhatsApp Web desktop application for Windows and Linux.",
   "author": "Hemanta P.",
   "license": "MIT",
   "homepage": "https://whatslynx.hemantaphuyal.com",
@@ -29,6 +29,8 @@
     "dist": "npm run build && electron-builder",
     "dist:linux": "npm run dist:linux:all",
     "icons": "node scripts/generate-icons.mjs",
+    "icons:windows": "node scripts/build-windows-ico.mjs",
+    "validate:windows": "node scripts/build-windows-ico.mjs --check && node scripts/validate-appx-manifest.cjs --check-config",
     "dev:electron": "npm run build:main && wait-on tcp:127.0.0.1:5173 && VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
     "postinstall": "node scripts/ensure-electron.cjs",
     "check": "npm run lint && npm run typecheck && npm run test && npm run build",
@@ -152,8 +154,15 @@
       "artifactName": "WhatsLynx-${version}-${arch}.${ext}",
       "publisherName": [
         "Hemanta P."
+      ],
+      "extraResources": [
+        {
+          "from": "build/icons/icon.ico",
+          "to": "icons/icon.ico"
+        }
       ]
     },
+    "appxManifestCreated": "./scripts/validate-appx-manifest.cjs",
     "appx": {
       "artifactName": "WhatsLynx-${version}-${arch}.msix",
       "identityName": "HemantaP.WhatsLynx",

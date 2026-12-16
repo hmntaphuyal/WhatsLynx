@@ -10,7 +10,11 @@ const electron_1 = require("electron");
 const url_1 = require("../shared/url");
 const ALLOWED_PERMISSIONS = new Set([
     'notifications',
+    // Chromium maps both microphone and camera access to the "media" permission
+    // for WhatsApp Web. speaker-selection allows choosing the Windows audio output
+    // device during calls.
     'media',
+    'speaker-selection',
     'mediaKeySystem',
     'clipboard-sanitized-write',
     'fullscreen'
