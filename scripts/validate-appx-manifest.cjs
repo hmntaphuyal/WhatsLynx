@@ -192,4 +192,22 @@ if (require.main === module) {
   }
 }
 
-module.exports = { validateAppxManifest, validatePackageJson, validateAssets, publisherId, EXPECTED_ASSETS };
+
+
+async function appxManifestCreated(manifestPath) {
+  const result = validateAppxManifest(manifestPath);
+
+  console.log(
+    `[appx-manifest] validated ${result.identityName} / ${result.applicationId} (AUMID: ${result.aumid})`
+  );
+}
+
+module.exports = {
+  default: appxManifestCreated,
+  appxManifestCreated,
+  validateAppxManifest,
+  validatePackageJson,
+  validateAssets,
+  publisherId,
+  EXPECTED_ASSETS
+};
