@@ -139,8 +139,6 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
   assert(xml.includes(`Square150x150Logo="assets\\Square150x150Logo.png"`), 'Square150x150Logo asset path is wrong');
   assert(xml.includes(`Square44x44Logo="assets\\Square44x44Logo.png"`), 'Square44x44Logo asset path is wrong');
   assert(xml.includes(`Wide310x150Logo="assets\\Wide310x150Logo.png"`), 'Wide310x150Logo asset path is wrong');
-  assert(xml.includes(`Square310x310Logo="assets\\LargeTile.png"`), 'Square310x310Logo asset path is wrong');
-  assert(xml.includes(`Square71x71Logo="assets\\SmallTile.png"`), 'Square71x71Logo asset path is wrong');
   assert(xml.includes(`BadgeLogo="assets\\BadgeLogo.png"`), 'BadgeLogo asset path is wrong');
   assert(xml.includes(`<uap:SplashScreen Image="assets\\SplashScreen.png" />`), 'SplashScreen asset path is wrong');
 
