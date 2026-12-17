@@ -88,12 +88,12 @@ The remaining Windows shell surfaces use different assets:
 | Taskbar, Windows search, Start all apps, Alt+Tab, snap assist | `Square44x44Logo.targetsize-*` | Full-bleed, with default/unplated/light-unplated variants. This is the already-correct taskbar fix. |
 | Windows 10 Start/search in light theme | `Square44x44Logo.scale-*_altform-colorful_theme-light.png` | Full-bleed light-theme variants prevent a system contrast plate. |
 | Start pinned medium tile / task switcher | `Square150x150Logo*` | Full-bleed so `BackgroundColor` does not appear as a dark plate around the wolf. |
-| Settings → Apps → Installed apps | Package logo (`StoreLogo*`) | Transparent safe area keeps shell masks from cropping the wolf. |
-| App Installer / MSIX double-click install dialog | Package logo (`StoreLogo*`) | Same padded package logo as Installed apps. |
+| Settings → Apps → Installed apps | Package logo (`StoreLogo*`) | Full-bleed squircle with `BackgroundColor="transparent"` avoids dark plates. |
+| App Installer / MSIX double-click install dialog | Package logo (`StoreLogo*`) | Full-bleed package logo with transparent tile background. |
 | Microsoft Store listing and Partner Center | Package logo plus a separately uploaded 300x300 app tile icon | The package logo is required; the listing icon is uploaded in Partner Center and can override the package image. |
 | Window/title bar and tray | `resources/icons/icon.ico` plus the runtime AUMID | The ICO is packaged as an extra resource; the AUMID ties windows to the MSIX app identity. |
 
-The package logo family has an 8% transparent safe area. The medium tile and app-icon scale assets remain full-bleed. This is a targeted asset framing/theme fix; it does not change the logo artwork, identity, publisher, AUMID, or signing configuration. See Microsoft's [app icon design](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-design) and [app icon construction](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-construction) guidance.
+The package logo, tiles, and app-icon scale assets are full-bleed with `BackgroundColor="transparent"` in `AppxManifest.xml` so Windows does not render a dark plate behind the squircle in Start Menu, All Apps, or the App Installer dialog. This is a targeted asset framing/theme fix; it does not change the logo artwork, identity, publisher, AUMID, or signing configuration. See Microsoft's [app icon design](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-design) and [app icon construction](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-construction) guidance.
 
 | File | Required dimensions |
 | --- | --- |

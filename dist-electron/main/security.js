@@ -63,7 +63,11 @@ async function openExternalSafely(target, owner) {
         await electron_1.shell.openExternal(url.toString());
     }
 }
+const hardenedContents = new WeakSet();
 function hardenWebContents(contents, getMainWindow) {
+    if (hardenedContents.has(contents))
+        return;
+    hardenedContents.add(contents);
     contents.setWindowOpenHandler(({ url }) => {
         if (isAllowedWhatsAppUrl(url)) {
             // WhatsApp Web occasionally opens popups; keep them out of app and in browser only if not WhatsApp.

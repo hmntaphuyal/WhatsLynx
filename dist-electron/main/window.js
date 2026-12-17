@@ -303,8 +303,9 @@ function applySettingsToWindows(settings) {
     }
 }
 async function confirmQuit(parent) {
-    const owner = parent ?? exports.windows.mainWindow ?? undefined;
-    const result = await electron_1.dialog.showMessageBox(owner, {
+    const candidate = parent ?? exports.windows.mainWindow;
+    const owner = candidate && !candidate.isDestroyed() ? candidate : undefined;
+    const options = {
         type: 'question',
         buttons: ['Quit', 'Cancel'],
         defaultId: 0,
@@ -313,7 +314,10 @@ async function confirmQuit(parent) {
         title: `Quit ${types_1.APP_NAME}`,
         message: `Quit ${types_1.APP_NAME}?`,
         detail: 'WhatsApp Web will be closed.'
-    });
+    };
+    const result = owner
+        ? await electron_1.dialog.showMessageBox(owner, options)
+        : await electron_1.dialog.showMessageBox(options);
     return result.response === 0;
 }
 //# sourceMappingURL=window.js.map

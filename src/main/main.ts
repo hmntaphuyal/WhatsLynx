@@ -3,7 +3,7 @@ import path from 'node:path';
 import { APP_DESCRIPTION, APP_NAME, APP_REPO, APP_DEVELOPER, APP_LICENSE, WHATSAPP_URL, type AboutInfo, type SettingsPatch } from '../shared/types';
 import { configureAppIdentity } from './app-identity';
 import { SettingsStore } from './settings-store';
-import { configureAppSecurity, isAllowedWhatsAppUrl, openExternalSafely } from './security';
+import { configureAppSecurity, openExternalSafely } from './security';
 import {
   applySettingsToWindows,
   clearWhatsAppSession,
@@ -243,6 +243,12 @@ async function requestQuit(): Promise<void> {
 
 
 function wireMainWindowEvents(win: BrowserWindow): void {
+  win.on('minimize', () => {
+    if (settingsStore.get().minimizeToTray) {
+      win.hide();
+    }
+  });
+
   win.on('close', (event) => {
     const settings = settingsStore.get();
     if (!isQuitting && settings.closeToTray) {
@@ -262,20 +268,18 @@ function wireMainWindowEvents(win: BrowserWindow): void {
     win.setTitle(title.includes(APP_NAME) ? title : `${title} - ${APP_NAME}`);
   });
 
-  win.webContents.on('focus', () => {
+  win.on('focus', () => {
     hasUnread = false;
     setTrayUnreadBadge(false);
   });
 
-  win.webContents.setWindowOpenHandler(({ url }) => {
-    // handled globally in security.ts, but keep a defensive fallback
-    if (isAllowedWhatsAppUrl(url)) return { action: 'deny' };
-    void openExternalSafely(url, win);
-    return { action: 'deny' };
-  });
-
   // Handle file downloads with a save dialog.
-  win.webContents.session.on('will-download', async (event, item) => {
+  win.webContents.session.on('will-download', async (_event, item) => {
+    item.pause();
+    if (win.isDestroyed()) {
+      item.cancel();
+      return;
+    }
     const defaultPath = path.join(app.getPath('downloads'), item.getFilename());
     const { canceled, filePath } = await dialog.showSaveDialog(win, {
       title: 'Save file',
@@ -286,6 +290,7 @@ function wireMainWindowEvents(win: BrowserWindow): void {
       return;
     }
     item.setSavePath(filePath);
+    if (item.isPaused()) item.resume();
   });
 }
 

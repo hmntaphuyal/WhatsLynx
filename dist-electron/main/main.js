@@ -216,6 +216,11 @@ async function requestQuit() {
     electron_1.app.quit();
 }
 function wireMainWindowEvents(win) {
+    win.on('minimize', () => {
+        if (settingsStore.get().minimizeToTray) {
+            win.hide();
+        }
+    });
     win.on('close', (event) => {
         const settings = settingsStore.get();
         if (!isQuitting && settings.closeToTray) {
@@ -233,19 +238,17 @@ function wireMainWindowEvents(win) {
         electron_1.app.setBadgeCount?.(count);
         win.setTitle(title.includes(types_1.APP_NAME) ? title : `${title} - ${types_1.APP_NAME}`);
     });
-    win.webContents.on('focus', () => {
+    win.on('focus', () => {
         hasUnread = false;
         (0, tray_1.setTrayUnreadBadge)(false);
     });
-    win.webContents.setWindowOpenHandler(({ url }) => {
-        // handled globally in security.ts, but keep a defensive fallback
-        if ((0, security_1.isAllowedWhatsAppUrl)(url))
-            return { action: 'deny' };
-        void (0, security_1.openExternalSafely)(url, win);
-        return { action: 'deny' };
-    });
     // Handle file downloads with a save dialog.
-    win.webContents.session.on('will-download', async (event, item) => {
+    win.webContents.session.on('will-download', async (_event, item) => {
+        item.pause();
+        if (win.isDestroyed()) {
+            item.cancel();
+            return;
+        }
         const defaultPath = node_path_1.default.join(electron_1.app.getPath('downloads'), item.getFilename());
         const { canceled, filePath } = await electron_1.dialog.showSaveDialog(win, {
             title: 'Save file',
@@ -256,6 +259,8 @@ function wireMainWindowEvents(win) {
             return;
         }
         item.setSavePath(filePath);
+        if (item.isPaused())
+            item.resume();
     });
 }
 function wireDisplayMediaHandling() {

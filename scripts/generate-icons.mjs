@@ -28,10 +28,13 @@ if (!fs.existsSync(electron)) {
 
 fs.mkdirSync(outDir, { recursive: true });
 
+const spawnEnv = { ...process.env };
+delete spawnEnv.ELECTRON_RUN_AS_NODE;
+
 const result = spawnSync(
   electron,
   ['--no-sandbox', renderer, logo, outDir, ...sizes.map(String)],
-  { stdio: 'inherit' }
+  { stdio: 'inherit', env: spawnEnv }
 );
 
 if (result.error) {

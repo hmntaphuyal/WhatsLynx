@@ -8,10 +8,10 @@
   "homepage": "https://whatslynx.hemantaphuyal.com",
   "repository": {
     "type": "git",
-    "url": "https://github.com/hemantaphuyal/WhatsLynx.git"
+    "url": "https://github.com/hmntaphuyal/WhatsLynx.git"
   },
   "bugs": {
-    "url": "https://github.com/hemantaphuyal/WhatsLynx/issues"
+    "url": "https://github.com/hmntaphuyal/WhatsLynx/issues"
   },
   "main": "dist-electron/main/main.js",
   "scripts": {
@@ -171,7 +171,7 @@
       "publisherDisplayName": "Hemanta P.",
       "applicationId": "WhatsLynx",
       "displayName": "WhatsLynx",
-      "backgroundColor": "#111B21",
+      "backgroundColor": "transparent",
       "languages": [
         "en-US"
       ],

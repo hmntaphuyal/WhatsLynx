@@ -131,7 +131,8 @@ describe('AppxManifest validation hook', () => {
     expect(() => validateAssets(missing)).toThrow(/altform-colorful_theme-light/);
   });
 
-  it('accepts a correctly branded generated manifest', () => {
+  it('accepts a correctly branded generated manifest with transparent tile background', () => {
+    expect(pkg.build.appx.backgroundColor).toBe('transparent');
     const result = validateAppxManifest(writeManifest(sampleManifest()));
     expect(result.aumid).toBe('HemantaP.WhatsLynx_zfgrnstb7352g!WhatsLynx');
   });

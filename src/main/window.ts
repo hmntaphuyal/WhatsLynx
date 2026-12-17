@@ -276,8 +276,9 @@ export function applySettingsToWindows(settings: AppSettings): void {
 }
 
 export async function confirmQuit(parent?: BrowserWindow | null): Promise<boolean> {
-  const owner = parent ?? windows.mainWindow ?? undefined;
-  const result = await dialog.showMessageBox(owner as BrowserWindow, {
+  const candidate = parent ?? windows.mainWindow;
+  const owner = candidate && !candidate.isDestroyed() ? candidate : undefined;
+  const options: Electron.MessageBoxOptions = {
     type: 'question',
     buttons: ['Quit', 'Cancel'],
     defaultId: 0,
@@ -286,6 +287,9 @@ export async function confirmQuit(parent?: BrowserWindow | null): Promise<boolea
     title: `Quit ${APP_NAME}`,
     message: `Quit ${APP_NAME}?`,
     detail: 'WhatsApp Web will be closed.'
-  });
+  };
+  const result = owner
+    ? await dialog.showMessageBox(owner, options)
+    : await dialog.showMessageBox(options);
   return result.response === 0;
 }

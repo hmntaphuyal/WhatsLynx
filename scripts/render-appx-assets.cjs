@@ -42,8 +42,8 @@ function makeJobs() {
   jobs.push({ name: 'Square44x44Logo.png', width: 44, height: 44, paddingRatio: 0 });
 
   // Package logo: used by the App Installer dialog, Installed apps, and Store.
-  // Keep a transparent safe area so shell masks do not crop the wolf.
-  const storeLogoPad = 0.08;
+  // Full-bleed squircle so it fills the surface cleanly without a dark plate.
+  const storeLogoPad = 0;
   for (const [scale, px] of [[100, 50], [125, 63], [150, 75], [200, 100], [400, 200]]) {
     jobs.push({ name: `StoreLogo.scale-${scale}.png`, width: px, height: px, paddingRatio: storeLogoPad });
     jobs.push({
@@ -59,12 +59,13 @@ function makeJobs() {
   }
   jobs.push({ name: 'BadgeLogo.png', width: 24, height: 24, paddingRatio: 0 });
 
-  // Tiles/splash: padding keeps the mark comfortable inside the tile.
+  // Square tiles are full-bleed so the squircle fills the tile without a
+  // centered-icon border; rectangular assets keep comfortable padding.
   const tilePad = 0.12;
   for (const [scale, px] of [[100, 71], [125, 89], [150, 107], [200, 142], [400, 284]]) {
-    jobs.push({ name: `SmallTile.scale-${scale}.png`, width: px, height: px, paddingRatio: tilePad });
+    jobs.push({ name: `SmallTile.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
   }
-  jobs.push({ name: 'SmallTile.png', width: 71, height: 71, paddingRatio: tilePad });
+  jobs.push({ name: 'SmallTile.png', width: 71, height: 71, paddingRatio: 0 });
 
   // Start medium tile: full-bleed so VisualElements.BackgroundColor is not
   // rendered as a dark plate around the wolf.
@@ -85,9 +86,9 @@ function makeJobs() {
   jobs.push({ name: 'Wide310x150Logo.png', width: 310, height: 150, paddingRatio: tilePad });
 
   for (const [scale, px] of [[100, 310], [125, 388], [150, 465], [200, 620], [400, 1240]]) {
-    jobs.push({ name: `LargeTile.scale-${scale}.png`, width: px, height: px, paddingRatio: tilePad });
+    jobs.push({ name: `LargeTile.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
   }
-  jobs.push({ name: 'LargeTile.png', width: 310, height: 310, paddingRatio: tilePad });
+  jobs.push({ name: 'LargeTile.png', width: 310, height: 310, paddingRatio: 0 });
 
   for (const [scale, [w, h]] of [[100, [620, 300]], [125, [775, 375]], [150, [930, 450]], [200, [1240, 600]], [400, [2480, 1200]]]) {
     jobs.push({ name: `SplashScreen.scale-${scale}.png`, width: w, height: h, paddingRatio: tilePad });
