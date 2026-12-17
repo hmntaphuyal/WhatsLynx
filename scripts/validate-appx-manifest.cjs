@@ -22,6 +22,15 @@ const APPX_ASSETS_DIR = path.join('build', 'appx');
 const APP_LIST_TARGET_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256];
 const APP_LIST_SUFFIXES = ['', '_altform-unplated', '_altform-lightunplated'];
 
+// Windows 10 can add a contrast plate in Start/search when the light-theme
+// scale variants are absent. The file names must share the manifest base name.
+const COLORFUL_THEME_LIGHT_SUFFIX = '_altform-colorful_theme-light';
+const LIGHT_THEME_SCALE_ASSETS = {
+  Square44x44Logo: [44, 44],
+  Square150x150Logo: [150, 150],
+  StoreLogo: [50, 50]
+};
+
 const EXPECTED_ASSETS = {
   'StoreLogo.png': [50, 50],
   'Square44x44Logo.png': [44, 44],
@@ -154,6 +163,16 @@ function validateAssets(rootDir = REPO_ROOT) {
       assertPng(path.join(rootDir, APPX_ASSETS_DIR, name), width, height);
     }
   }
+
+  // Windows 10 light-theme variants for app icon, medium tile, and package logo.
+  for (const [baseName, [baseWidth, baseHeight]] of Object.entries(LIGHT_THEME_SCALE_ASSETS)) {
+    for (const scale of APPX_SCALES) {
+      const width = Math.ceil(baseWidth * scale / 100);
+      const height = Math.ceil(baseHeight * scale / 100);
+      const name = `${baseName}.scale-${scale}${COLORFUL_THEME_LIGHT_SUFFIX}.png`;
+      assertPng(path.join(rootDir, APPX_ASSETS_DIR, name), width, height);
+    }
+  }
 }
 
 function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
@@ -212,6 +231,12 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
     for (const size of APP_LIST_TARGET_SIZES) {
       for (const suffix of ['_altform-unplated', '_altform-lightunplated']) {
         const file = path.join(assetsDir, `Square44x44Logo.targetsize-${size}${suffix}.png`);
+        assert(fs.existsSync(file), `Packaged asset missing: assets/${path.basename(file)}`);
+      }
+    }
+    for (const baseName of Object.keys(LIGHT_THEME_SCALE_ASSETS)) {
+      for (const scale of APPX_SCALES) {
+        const file = path.join(assetsDir, `${baseName}.scale-${scale}${COLORFUL_THEME_LIGHT_SUFFIX}.png`);
         assert(fs.existsSync(file), `Packaged asset missing: assets/${path.basename(file)}`);
       }
     }
@@ -286,6 +311,8 @@ module.exports = {
   APP_LIST_TARGET_SIZES,
   APP_LIST_SUFFIXES,
   APPX_SCALES,
+  COLORFUL_THEME_LIGHT_SUFFIX,
+  LIGHT_THEME_SCALE_ASSETS,
   EXPECTED_ASSETS,
   SCALE_ASSETS
 };

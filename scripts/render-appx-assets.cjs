@@ -25,17 +25,35 @@ function makeJobs() {
     }
   }
 
-  // Scale assets. Keep Square44x44Logo full-bleed for visual consistency.
+  const lightThemeSuffix = '_altform-colorful_theme-light';
+
+  // Scale assets. Keep Square44x44Logo full-bleed for visual consistency with
+  // the targetsize taskbar assets. Windows 10 also requests a light-theme
+  // variant for Start/search; without it, Windows can add a contrast plate.
   for (const [scale, px] of [[100, 44], [125, 55], [150, 66], [200, 88], [400, 176]]) {
     jobs.push({ name: `Square44x44Logo.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
+    jobs.push({
+      name: `Square44x44Logo.scale-${scale}${lightThemeSuffix}.png`,
+      width: px,
+      height: px,
+      paddingRatio: 0
+    });
   }
   jobs.push({ name: 'Square44x44Logo.png', width: 44, height: 44, paddingRatio: 0 });
 
-  // Store logo / badge: full-bleed brand mark.
+  // Package logo: used by the App Installer dialog, Installed apps, and Store.
+  // Keep a transparent safe area so shell masks do not crop the wolf.
+  const storeLogoPad = 0.08;
   for (const [scale, px] of [[100, 50], [125, 63], [150, 75], [200, 100], [400, 200]]) {
-    jobs.push({ name: `StoreLogo.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
+    jobs.push({ name: `StoreLogo.scale-${scale}.png`, width: px, height: px, paddingRatio: storeLogoPad });
+    jobs.push({
+      name: `StoreLogo.scale-${scale}${lightThemeSuffix}.png`,
+      width: px,
+      height: px,
+      paddingRatio: storeLogoPad
+    });
   }
-  jobs.push({ name: 'StoreLogo.png', width: 50, height: 50, paddingRatio: 0 });
+  jobs.push({ name: 'StoreLogo.png', width: 50, height: 50, paddingRatio: storeLogoPad });
   for (const [scale, px] of [[100, 24], [125, 30], [150, 36], [200, 48], [400, 96]]) {
     jobs.push({ name: `BadgeLogo.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
   }
@@ -48,10 +66,18 @@ function makeJobs() {
   }
   jobs.push({ name: 'SmallTile.png', width: 71, height: 71, paddingRatio: tilePad });
 
+  // Start medium tile: full-bleed so VisualElements.BackgroundColor is not
+  // rendered as a dark plate around the wolf.
   for (const [scale, px] of [[100, 150], [125, 188], [150, 225], [200, 300], [400, 600]]) {
-    jobs.push({ name: `Square150x150Logo.scale-${scale}.png`, width: px, height: px, paddingRatio: tilePad });
+    jobs.push({ name: `Square150x150Logo.scale-${scale}.png`, width: px, height: px, paddingRatio: 0 });
+    jobs.push({
+      name: `Square150x150Logo.scale-${scale}${lightThemeSuffix}.png`,
+      width: px,
+      height: px,
+      paddingRatio: 0
+    });
   }
-  jobs.push({ name: 'Square150x150Logo.png', width: 150, height: 150, paddingRatio: tilePad });
+  jobs.push({ name: 'Square150x150Logo.png', width: 150, height: 150, paddingRatio: 0 });
 
   for (const [scale, [w, h]] of [[100, [310, 150]], [125, [388, 188]], [150, [465, 225]], [200, [620, 300]], [400, [1240, 600]]]) {
     jobs.push({ name: `Wide310x150Logo.scale-${scale}.png`, width: w, height: h, paddingRatio: tilePad });

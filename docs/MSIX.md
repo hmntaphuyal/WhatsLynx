@@ -75,11 +75,25 @@ Required for correct Windows 10 taskbar/start/search icon rendering (per Microso
 - `Square44x44Logo.targetsize-{size}_altform-unplated.png` (dark-theme/unplated taskbar & start)
 - `Square44x44Logo.targetsize-{size}_altform-lightunplated.png` (light-theme unplated)
 
-If the unplated targetsize assets are missing, Windows can scale the icon down and show an unwanted backplate. Regenerate with:
+If the unplated targetsize assets are missing, Windows can scale the icon down and show an unwanted backplate. These taskbar assets are intentionally full-bleed and are left unchanged by the shell-surface fixes below. Regenerate with:
 
 ```bash
 npm run icons:appx
 ```
+
+The remaining Windows shell surfaces use different assets:
+
+| Surface | Asset family | Branding rule |
+| --- | --- | --- |
+| Taskbar, Windows search, Start all apps, Alt+Tab, snap assist | `Square44x44Logo.targetsize-*` | Full-bleed, with default/unplated/light-unplated variants. This is the already-correct taskbar fix. |
+| Windows 10 Start/search in light theme | `Square44x44Logo.scale-*_altform-colorful_theme-light.png` | Full-bleed light-theme variants prevent a system contrast plate. |
+| Start pinned medium tile / task switcher | `Square150x150Logo*` | Full-bleed so `BackgroundColor` does not appear as a dark plate around the wolf. |
+| Settings → Apps → Installed apps | Package logo (`StoreLogo*`) | Transparent safe area keeps shell masks from cropping the wolf. |
+| App Installer / MSIX double-click install dialog | Package logo (`StoreLogo*`) | Same padded package logo as Installed apps. |
+| Microsoft Store listing and Partner Center | Package logo plus a separately uploaded 300x300 app tile icon | The package logo is required; the listing icon is uploaded in Partner Center and can override the package image. |
+| Window/title bar and tray | `resources/icons/icon.ico` plus the runtime AUMID | The ICO is packaged as an extra resource; the AUMID ties windows to the MSIX app identity. |
+
+The package logo family has an 8% transparent safe area. The medium tile and app-icon scale assets remain full-bleed. This is a targeted asset framing/theme fix; it does not change the logo artwork, identity, publisher, AUMID, or signing configuration. See Microsoft's [app icon design](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-design) and [app icon construction](https://learn.microsoft.com/en-us/windows/apps/design/style/iconography/app-icon-construction) guidance.
 
 | File | Required dimensions |
 | --- | --- |
@@ -91,6 +105,8 @@ npm run icons:appx
 | `SmallTile.png` | 71x71 |
 | `SplashScreen.png` | 620x300 |
 | `BadgeLogo.png` | 24x24 |
+
+Every base file also has `.scale-{100,125,150,200,400}.png` variants. `Square44x44Logo`, `Square150x150Logo`, and `StoreLogo` additionally have `.scale-{scale}_altform-colorful_theme-light.png` variants for Windows 10 theme handling.
 
 Electron Builder maps these into the manifest as:
 

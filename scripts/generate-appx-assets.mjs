@@ -4,7 +4,9 @@
  *
  * Critical: Square44x44Logo targetsize and unplated variants are what Windows
  * uses for taskbar/start/search/app list. Missing unplated assets causes the
- * small icon-on-plate appearance reported by users.
+ * small icon-on-plate appearance reported by users. Windows 10 light-theme
+ * scale variants, a full-bleed medium tile, and a padded package logo address
+ * the Start/install-dialog surfaces without changing the taskbar assets.
  */
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';

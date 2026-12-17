@@ -7,13 +7,26 @@ import { afterEach, describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
 const identity = require('../src/shared/app-identity.json');
 const pkg = require('../package.json');
-const { validateAppxManifest, validateAssets, publisherId, APPX_ASSETS_DIR, APP_LIST_TARGET_SIZES, APP_LIST_SUFFIXES } = require('../scripts/validate-appx-manifest.cjs') as {
+const {
+  validateAppxManifest,
+  validateAssets,
+  publisherId,
+  APPX_ASSETS_DIR,
+  APP_LIST_TARGET_SIZES,
+  APP_LIST_SUFFIXES,
+  APPX_SCALES,
+  COLORFUL_THEME_LIGHT_SUFFIX,
+  LIGHT_THEME_SCALE_ASSETS
+} = require('../scripts/validate-appx-manifest.cjs') as {
   validateAppxManifest: (manifestPath: string) => { aumid: string };
   validateAssets: (rootDir?: string) => void;
   publisherId: (publisher: string) => string;
   APPX_ASSETS_DIR: string;
   APP_LIST_TARGET_SIZES: number[];
   APP_LIST_SUFFIXES: string[];
+  APPX_SCALES: number[];
+  COLORFUL_THEME_LIGHT_SUFFIX: string;
+  LIGHT_THEME_SCALE_ASSETS: Record<string, [number, number]>;
 };
 
 const tempDirs: string[] = [];
@@ -97,6 +110,25 @@ describe('AppxManifest validation hook', () => {
       fs.copyFileSync(path.resolve('build/appx', name), path.join(missing, 'build', 'appx', name));
     }
     expect(() => validateAssets(missing)).toThrow(/altform-unplated/);
+  });
+
+  it('requires Windows 10 light-theme scale assets to avoid Start/search plates', () => {
+    expect(COLORFUL_THEME_LIGHT_SUFFIX).toBe('_altform-colorful_theme-light');
+    expect(APPX_SCALES).toEqual([100, 125, 150, 200, 400]);
+    expect(Object.keys(LIGHT_THEME_SCALE_ASSETS)).toEqual([
+      'Square44x44Logo',
+      'Square150x150Logo',
+      'StoreLogo'
+    ]);
+
+    const missing = path.join(os.tmpdir(), 'whatslynx-missing-light-theme-' + Date.now());
+    tempDirs.push(missing);
+    fs.mkdirSync(path.join(missing, 'build', 'appx'), { recursive: true });
+    for (const name of fs.readdirSync(path.resolve('build/appx'))) {
+      if (name.endsWith(`${COLORFUL_THEME_LIGHT_SUFFIX}.png`)) continue;
+      fs.copyFileSync(path.resolve('build/appx', name), path.join(missing, 'build', 'appx', name));
+    }
+    expect(() => validateAssets(missing)).toThrow(/altform-colorful_theme-light/);
   });
 
   it('accepts a correctly branded generated manifest', () => {
