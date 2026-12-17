@@ -28,7 +28,7 @@
     "pack": "npm run build && electron-builder --dir",
     "dist": "npm run build && electron-builder",
     "dist:linux": "npm run dist:linux:all",
-    "icons": "node scripts/generate-icons.mjs",
+    "icons": "node scripts/generate-icons.mjs && node scripts/generate-appx-assets.mjs",
     "icons:windows": "node scripts/build-windows-ico.mjs",
     "validate:windows": "node scripts/build-windows-ico.mjs --check && node scripts/validate-appx-manifest.cjs --check-config",
     "dev:electron": "npm run build:main && wait-on tcp:127.0.0.1:5173 && VITE_DEV_SERVER_URL=http://127.0.0.1:5173 electron .",
@@ -41,7 +41,8 @@
     "dist:linux:all": "npm run clean && npm run build && electron-builder --linux deb rpm AppImage",
     "build:windows": "npm run build && electron-builder --win appx --x64",
     "dist:windows": "npm run build:windows",
-    "dist:windows:msix": "npm run build && electron-builder --win appx --x64"
+    "dist:windows:msix": "npm run build && electron-builder --win appx --x64",
+    "icons:appx": "node scripts/generate-appx-assets.mjs"
   },
   "dependencies": {
     "react": "^18.3.1",

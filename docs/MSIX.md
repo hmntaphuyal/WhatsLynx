@@ -69,6 +69,18 @@ npm run icons:windows
 
 MSIX tile/splash assets are in `build/appx/`. Electron Builder hard-codes this directory as `<buildResources>/appx`; with `directories.buildResources: "build"`, other locations are silently ignored.
 
+Required for correct Windows 10 taskbar/start/search icon rendering (per Microsoft app icon construction guidance):
+
+- `Square44x44Logo.targetsize-{16,20,24,30,32,36,40,48,60,64,72,80,96,256}.png`
+- `Square44x44Logo.targetsize-{size}_altform-unplated.png` (dark-theme/unplated taskbar & start)
+- `Square44x44Logo.targetsize-{size}_altform-lightunplated.png` (light-theme unplated)
+
+If the unplated targetsize assets are missing, Windows can scale the icon down and show an unwanted backplate. Regenerate with:
+
+```bash
+npm run icons:appx
+```
+
 | File | Required dimensions |
 | --- | --- |
 | `StoreLogo.png` | 50x50 |

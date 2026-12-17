@@ -7,11 +7,13 @@ import { afterEach, describe, expect, it } from 'vitest';
 const require = createRequire(import.meta.url);
 const identity = require('../src/shared/app-identity.json');
 const pkg = require('../package.json');
-const { validateAppxManifest, validateAssets, publisherId, APPX_ASSETS_DIR } = require('../scripts/validate-appx-manifest.cjs') as {
+const { validateAppxManifest, validateAssets, publisherId, APPX_ASSETS_DIR, APP_LIST_TARGET_SIZES, APP_LIST_SUFFIXES } = require('../scripts/validate-appx-manifest.cjs') as {
   validateAppxManifest: (manifestPath: string) => { aumid: string };
   validateAssets: (rootDir?: string) => void;
   publisherId: (publisher: string) => string;
   APPX_ASSETS_DIR: string;
+  APP_LIST_TARGET_SIZES: number[];
+  APP_LIST_SUFFIXES: string[];
 };
 
 const tempDirs: string[] = [];
@@ -81,6 +83,20 @@ describe('AppxManifest validation hook', () => {
   it('keeps MSIX assets where Electron Builder actually reads them', () => {
     expect(APPX_ASSETS_DIR).toBe(path.join('build', 'appx'));
     expect(() => validateAssets()).not.toThrow();
+  });
+
+  it('requires targetsize and unplated app-list assets to avoid Windows taskbar icon plating', () => {
+    expect(APP_LIST_TARGET_SIZES).toEqual([16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256]);
+    expect(APP_LIST_SUFFIXES).toEqual(['', '_altform-unplated', '_altform-lightunplated']);
+
+    const missing = path.join(os.tmpdir(), 'whatslynx-missing-unplated-' + Date.now());
+    tempDirs.push(missing);
+    fs.mkdirSync(path.join(missing, 'build', 'appx'), { recursive: true });
+    for (const name of fs.readdirSync(path.resolve('build/appx'))) {
+      if (name.includes('_altform-unplated')) continue;
+      fs.copyFileSync(path.resolve('build/appx', name), path.join(missing, 'build', 'appx', name));
+    }
+    expect(() => validateAssets(missing)).toThrow(/altform-unplated/);
   });
 
   it('accepts a correctly branded generated manifest', () => {

@@ -17,6 +17,11 @@ const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0
 // With the default buildResources="build", this must be build/appx.
 const APPX_ASSETS_DIR = path.join('build', 'appx');
 
+// Required for Windows taskbar/start/search/app list. Missing unplated
+// targetsize assets makes Windows render a small icon inside a plate.
+const APP_LIST_TARGET_SIZES = [16, 20, 24, 30, 32, 36, 40, 48, 60, 64, 72, 80, 96, 256];
+const APP_LIST_SUFFIXES = ['', '_altform-unplated', '_altform-lightunplated'];
+
 const EXPECTED_ASSETS = {
   'StoreLogo.png': [50, 50],
   'Square44x44Logo.png': [44, 44],
@@ -27,6 +32,18 @@ const EXPECTED_ASSETS = {
   'SplashScreen.png': [620, 300],
   'BadgeLogo.png': [24, 24]
 };
+
+const SCALE_ASSETS = {
+  StoreLogo: [50, 50],
+  Square44x44Logo: [44, 44],
+  Square150x150Logo: [150, 150],
+  Wide310x150Logo: [310, 150],
+  LargeTile: [310, 310],
+  SmallTile: [71, 71],
+  SplashScreen: [620, 300],
+  BadgeLogo: [24, 24]
+};
+const APPX_SCALES = [100, 125, 150, 200, 400];
 
 function fail(message) {
   throw new Error(`[appx-manifest] ${message}`);
@@ -100,16 +117,42 @@ function validatePackageJson(rootDir = REPO_ROOT) {
   return pkg;
 }
 
+function readPngSize(file) {
+  const data = fs.readFileSync(file);
+  assert(data.subarray(0, 8).equals(PNG_SIGNATURE), `MSIX asset is not a PNG: ${path.basename(file)}`);
+  return { width: data.readUInt32BE(16), height: data.readUInt32BE(20), data };
+}
+
+function assertPng(file, expectedWidth, expectedHeight) {
+  assert(fs.existsSync(file), `Missing MSIX asset: ${path.relative(REPO_ROOT, file).replace(/\\/g, '/')}`);
+  const { width, height } = readPngSize(file);
+  assertEqual(width, expectedWidth, `${path.basename(file)} width`);
+  assertEqual(height, expectedHeight, `${path.basename(file)} height`);
+}
+
 function validateAssets(rootDir = REPO_ROOT) {
   for (const [name, [expectedWidth, expectedHeight]] of Object.entries(EXPECTED_ASSETS)) {
-    const file = path.join(rootDir, APPX_ASSETS_DIR, name);
-    assert(fs.existsSync(file), `Missing MSIX asset: ${APPX_ASSETS_DIR}/${name}`);
-    const data = fs.readFileSync(file);
-    assert(data.subarray(0, 8).equals(PNG_SIGNATURE), `MSIX asset is not a PNG: ${name}`);
-    const width = data.readUInt32BE(16);
-    const height = data.readUInt32BE(20);
-    assertEqual(width, expectedWidth, `${name} width`);
-    assertEqual(height, expectedHeight, `${name} height`);
+    assertPng(path.join(rootDir, APPX_ASSETS_DIR, name), expectedWidth, expectedHeight);
+  }
+
+  // Target-size app list icons (taskbar/start/search). These must exist in
+  // default, dark-unplated, and light-unplated forms or Windows shows a small
+  // plated icon.
+  for (const size of APP_LIST_TARGET_SIZES) {
+    for (const suffix of APP_LIST_SUFFIXES) {
+      const name = `Square44x44Logo.targetsize-${size}${suffix}.png`;
+      assertPng(path.join(rootDir, APPX_ASSETS_DIR, name), size, size);
+    }
+  }
+
+  // Scale assets for tile/store/badge/splash resources.
+  for (const [baseName, [baseWidth, baseHeight]] of Object.entries(SCALE_ASSETS)) {
+    for (const scale of APPX_SCALES) {
+      const width = Math.ceil(baseWidth * scale / 100);
+      const height = Math.ceil(baseHeight * scale / 100);
+      const name = `${baseName}.scale-${scale}.png`;
+      assertPng(path.join(rootDir, APPX_ASSETS_DIR, name), width, height);
+    }
   }
 }
 
@@ -159,6 +202,20 @@ function validateAppxManifest(manifestPath, rootDir = REPO_ROOT) {
   assert(!xml.includes('CN=ms'), 'Fallback publisher CN=ms must not be used');
   assert(!xml.includes('for Linux.'), 'Manifest description must not be Linux-only');
   assert(!xml.includes('<uap:ShowNameOnTiles>'), 'ShowNameOnTiles must remain disabled');
+
+  // The packaged assets directory must contain the unplated target-size icons.
+  // This catches a common packaging mistake where build/appx was updated but the
+  // packaged MSIX contains stale assets.
+  const manifestDir = path.dirname(manifestPath);
+  const assetsDir = path.join(manifestDir, 'assets');
+  if (fs.existsSync(assetsDir)) {
+    for (const size of APP_LIST_TARGET_SIZES) {
+      for (const suffix of ['_altform-unplated', '_altform-lightunplated']) {
+        const file = path.join(assetsDir, `Square44x44Logo.targetsize-${size}${suffix}.png`);
+        assert(fs.existsSync(file), `Packaged asset missing: assets/${path.basename(file)}`);
+      }
+    }
+  }
 
   return {
     identityName: IDENTITY.windows.identityName,
@@ -226,5 +283,9 @@ module.exports = {
   validateAssets,
   publisherId,
   APPX_ASSETS_DIR,
-  EXPECTED_ASSETS
+  APP_LIST_TARGET_SIZES,
+  APP_LIST_SUFFIXES,
+  APPX_SCALES,
+  EXPECTED_ASSETS,
+  SCALE_ASSETS
 };
